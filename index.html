@@ -380,12 +380,52 @@ window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.pr
     var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.i)},key,unb64(o.c));
     KEY=key;SALT=salt;return JSON.parse(dec.decode(pt));
   }
+  /* --- фото: IndexedDB (много места), шифруются тем же паролем --- */
+  var IDBOK=false;
+  function idbOpen(){return new Promise(function(res,rej){var r=indexedDB.open('spiral-photos-v1',1);r.onupgradeneeded=function(){r.result.createObjectStore('p');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+  function idbTx(mode,fn){return idbOpen().then(function(d){return new Promise(function(res,rej){var t=d.transaction('p',mode),st=t.objectStore('p'),o=fn(st);t.oncomplete=function(){d.close();res(o);};t.onerror=t.onabort=function(){d.close();rej(t.error);};});});}
+  async function wrapRec(obj){
+    if(!KEY)return {d:obj};
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},KEY,enc.encode(JSON.stringify(obj)));
+    return {e:{i:b64(iv),c:b64(ct)}};
+  }
+  async function unwrapRec(v){
+    if(v.d)return v.d;
+    var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.e.i)},KEY,unb64(v.e.c));
+    return JSON.parse(dec.decode(pt));
+  }
+  async function putPhoto(id,obj){var rec=await wrapRec(obj);await idbTx('readwrite',function(st){st.put(rec,id);});}
+  async function delPhoto(id){await idbTx('readwrite',function(st){st.delete(id);});}
+  async function loadPhotos(){
+    var keys,vals;
+    await idbTx('readonly',function(st){keys=st.getAllKeys();vals=st.getAll();});
+    var out={};
+    for(var i=0;i<keys.result.length;i++){try{out[keys.result[i]]=await unwrapRec(vals.result[i]);}catch(e){}}
+    return out;
+  }
+  async function rewritePhotos(){
+    if(!IDBOK)return;
+    var recs={},P=DB.photos||{};
+    for(var id in P)recs[id]=await wrapRec(P[id]);
+    await idbTx('readwrite',function(st){st.clear();for(var k in recs)st.put(recs[k],k);});
+  }
+  async function initPhotos(){
+    try{var d0=await idbOpen();d0.close();IDBOK=true;}catch(e){IDBOK=false;return;}
+    try{
+      var old=DB.photos||{},stored=await loadPhotos(),moved=0;
+      for(var k in old){if(!(k in stored)){await putPhoto(k,old[k]);moved++;}}
+      DB.photos=Object.assign({},old,stored);
+      if(Object.keys(old).length)await persist();
+    }catch(e){IDBOK=false;}
+  }
+  function dbNoPhotos(){if(!IDBOK)return DB;var o={};for(var k in DB)if(k!=='photos')o[k]=DB[k];return o;}
   /* --- запись --- */
   function persist(){
     var p=chain.then(async function(){
       try{
-        if(KEY){localStorage.setItem(ENK,await encrypt({ev:EVS,db:DB}));localStorage.removeItem(EVK);localStorage.removeItem(DBK);}
-        else{localStorage.setItem(EVK,JSON.stringify(EVS));localStorage.setItem(DBK,JSON.stringify(DB));localStorage.removeItem(ENK);}
+        if(KEY){localStorage.setItem(ENK,await encrypt({ev:EVS,db:dbNoPhotos()}));localStorage.removeItem(EVK);localStorage.removeItem(DBK);}
+        else{localStorage.setItem(EVK,JSON.stringify(EVS));localStorage.setItem(DBK,JSON.stringify(dbNoPhotos()));localStorage.removeItem(ENK);}
       }catch(e){throw qerr();}
     });
     chain=p.catch(function(){});return p;
@@ -394,8 +434,12 @@ window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.pr
   function snap(c){var o=DB[c]||{};return {metadata:{fromCache:false},docs:Object.keys(o).map(function(id){return {id:id,data:function(){return o[id];}};})};}
   function docRef(c,id){
     return {id:id,
-      set:async function(d){var old=JSON.stringify(DB);(DB[c]=DB[c]||{})[id]=JSON.parse(JSON.stringify(d));try{await persist();}catch(e){DB=JSON.parse(old);throw e;}notify(c);},
-      delete:async function(){if(DB[c])delete DB[c][id];await persist();notify(c);}};
+      set:async function(d){
+        if(c==='photos'&&IDBOK){var cp=JSON.parse(JSON.stringify(d));try{await putPhoto(id,cp);}catch(e){throw qerr();}(DB[c]=DB[c]||{})[id]=cp;notify(c);return;}
+        var old=JSON.stringify(DB);(DB[c]=DB[c]||{})[id]=JSON.parse(JSON.stringify(d));try{await persist();}catch(e){DB=JSON.parse(old);throw e;}notify(c);},
+      delete:async function(){
+        if(c==='photos'&&IDBOK){try{await delPhoto(id);}catch(e){}if(DB[c])delete DB[c][id];notify(c);return;}
+        if(DB[c])delete DB[c][id];await persist();notify(c);}};
   }
   var db={
     collection:function(c){return {
@@ -436,17 +480,17 @@ window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.pr
     restore:async function(text){
       var o=JSON.parse(text);if(!o||o.v!==1)throw 0;
       var e=JSON.parse(o.ev),d=JSON.parse(o.db);if(!Array.isArray(e)||typeof d!=='object')throw 0;
-      EVS=e;DB=d;await persist();
+      EVS=e;DB=d;await persist();await rewritePhotos();
       try{localStorage.removeItem('spiral-cfg-v1');localStorage.removeItem('spiral-ranges-v1');}catch(x){}
     },
-    enable:async function(pw){SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(pw,SALT);await persist();try{localStorage.removeItem('spiral-ev-v2');}catch(x){}},
-    disable:async function(){KEY=null;SALT=null;await persist();},
-    wipe:function(){try{[EVK,DBK,ENK,'spiral-ev-v2','spiral-cfg-v1','spiral-ranges-v1'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}}
+    enable:async function(pw){SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(pw,SALT);await persist();await rewritePhotos();try{localStorage.removeItem('spiral-ev-v2');}catch(x){}},
+    disable:async function(){KEY=null;SALT=null;await persist();await rewritePhotos();},
+    wipe:function(){try{indexedDB.deleteDatabase('spiral-photos-v1');}catch(e){}try{[EVK,DBK,ENK,'spiral-ev-v2','spiral-cfg-v1','spiral-ranges-v1'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}}
   };
   /* --- запуск: если данные зашифрованы, сначала спрашиваем пароль --- */
   window.__spiralBoot=function(start){
     var blob=null;try{blob=localStorage.getItem(ENK);}catch(e){}
-    if(!blob){EVS=ld(EVK,[]);DB=ld(DBK,{});start();return;}
+    if(!blob){EVS=ld(EVK,[]);DB=ld(DBK,{});initPhotos().then(start,start);return;}
     var root=document.getElementById('spiral-root'),wrap=root.querySelector('.wrap');wrap.hidden=true;
     var box=document.createElement('div');box.id='spiral-lock';
     box.style.cssText='max-width:420px;margin:40px auto;display:flex;flex-direction:column;gap:12px;';
@@ -460,7 +504,7 @@ window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.pr
     async function go(){
       if(!pw.value){say('Введи пароль.',true);return;}
       say('Проверяю…');
-      try{var o=await decrypt(blob,pw.value);EVS=o.ev||[];DB=o.db||{};box.remove();wrap.hidden=false;start();}
+      try{var o=await decrypt(blob,pw.value);EVS=o.ev||[];DB=o.db||{};await initPhotos();box.remove();wrap.hidden=false;start();}
       catch(e){say('Неверный пароль.',true);}
     }
     box.querySelector('#lk-go').addEventListener('click',go);
