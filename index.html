@@ -1600,6 +1600,25 @@ window.__spiralBoot(function(){
 });
 </script>
 
+
+<div id="inst" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#161912;border-top:1px solid #2c3020;color:#e9ead8;font:14px/1.35 Arial,sans-serif;display:flex;gap:10px;align-items:center;justify-content:space-between">
+  <span id="inst-t">Установить SPIRAL на телефон</span>
+  <span style="display:flex;gap:8px;flex:none"><button id="inst-go" type="button" style="background:#5fd0ff;color:#06222e;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px">Установить</button><button id="inst-x" type="button" aria-label="Закрыть" style="background:transparent;color:#9a9d82;border:1px solid #2c3020;border-radius:8px;padding:9px 12px;font-size:14px">×</button></span>
+</div>
+<script>
+(function(){
+  var bar=document.getElementById('inst'),go=document.getElementById('inst-go'),tx=document.getElementById('inst-t'),ev=null;
+  function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+  function closed(){try{return localStorage.getItem('spiral-inst-x')==='1';}catch(e){return false;}}
+  if(standalone()||closed())return;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;bar.hidden=false;});
+  window.addEventListener('appinstalled',function(){bar.hidden=true;});
+  if(ios){tx.textContent='Нажмите «Поделиться» ⎙ внизу экрана, затем «На экран Домой»';go.hidden=true;bar.hidden=false;}
+  go.addEventListener('click',function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;bar.hidden=true;});});
+  document.getElementById('inst-x').addEventListener('click',function(){bar.hidden=true;try{localStorage.setItem('spiral-inst-x','1');}catch(e){}});
+})();
+</script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
