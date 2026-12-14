@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SPIRAL">
-<style>html,body{margin:0;background:#0d0f09;min-height:100%}</style>
+<style>html,body{margin:0;background:#0d0f09;min-height:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -1613,9 +1613,12 @@ window.__spiralBoot(function(){
   if(standalone()||closed())return;
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;bar.hidden=false;});
+  setTimeout(function(){bar.hidden=false;},1500);
   window.addEventListener('appinstalled',function(){bar.hidden=true;});
   if(ios){tx.textContent='Нажмите «Поделиться» ⎙ внизу экрана, затем «На экран Домой»';go.hidden=true;bar.hidden=false;}
-  go.addEventListener('click',function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;bar.hidden=true;});});
+  go.addEventListener('click',function(){
+    if(!ev){tx.textContent='Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран»';go.hidden=true;return;}
+    ev.prompt();ev.userChoice.then(function(){ev=null;bar.hidden=true;});});
   document.getElementById('inst-x').addEventListener('click',function(){bar.hidden=true;try{localStorage.setItem('spiral-inst-x','1');}catch(e){}});
 })();
 </script>
