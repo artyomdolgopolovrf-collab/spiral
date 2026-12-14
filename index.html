@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SPIRAL">
-<style>html,body{margin:0;background:#0d0f09;min-height:100%}[hidden]{display:none!important}</style>
+<style>html,body{margin:0;background:#0d0f09;min-height:100%}[hidden]{display:none!important}#inst-p1,#inst-p2{display:none!important}@media (display-mode: standalone){.advs{display:none!important}}</style>
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -235,8 +235,8 @@
     <div style="border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px"><b style="display:block;font-size:15px;margin-bottom:4px">Данные только у вас</b><span class="hint">Всё хранится в вашем телефоне и никуда не отправляется.</span></div>
     <div style="border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px"><b style="display:block;font-size:15px;margin-bottom:4px">Работает без интернета</b><span class="hint">Установите приложение один раз, дальше сеть не нужна.</span></div>
   </div>
-  <p style="text-align:center;margin:8px 0 16px"><a id="install-link" class="syncbtn" href="https://artyomdolgopolovrf-collab.github.io/spiral/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;border-radius:8px;padding:10px 18px">Установить приложение на телефон</a></p>
-  <p class="hint" style="text-align:center;margin-top:-8px">Работает автономно без интернета, данные хранятся в Вашем телефоне</p>
+  <p id="inst-p1" style="text-align:center;margin:8px 0 16px"><a id="install-link" class="syncbtn" href="https://artyomdolgopolovrf-collab.github.io/spiral/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;border-radius:8px;padding:10px 18px">Установить приложение на телефон</a></p>
+  <p id="inst-p2" class="hint" style="text-align:center;margin-top:-8px">Работает автономно без интернета, данные хранятся в Вашем телефоне</p>
 
   <details id="bk">
     <summary>Данные и защита</summary>
@@ -1585,7 +1585,8 @@ window.__spiralBoot(function(){
   var bar=document.getElementById('inst'),go=document.getElementById('inst-go'),tx=document.getElementById('inst-t'),ev=null;
   function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
   function closed(){try{return localStorage.getItem('spiral-inst-x')==='1';}catch(e){return false;}}
-  if(standalone()||closed())return;
+  if(standalone()){var ad=document.querySelector('.advs');if(ad)ad.style.display='none';return;}
+  if(closed())return;
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;bar.hidden=false;});
   setTimeout(function(){bar.hidden=false;},1500);
