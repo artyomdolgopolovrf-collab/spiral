@@ -5,14 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SPIRAL</title>
 <meta name="theme-color" content="#0d0f09">
-<script>window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event("spiral-bip"));});</script>
+<script>
+(function(){var ins=false;try{
+ var mm=function(q){return window.matchMedia&&matchMedia(q).matches;};
+ ins=mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)')||mm('(display-mode: window-controls-overlay)')||navigator.standalone===true||/[?&]source=pwa/.test(location.search)||localStorage.getItem('spiral-installed')==='1';
+ if(ins&&(mm('(display-mode: standalone)')||/[?&]source=pwa/.test(location.search)||navigator.standalone===true))localStorage.setItem('spiral-installed','1');
+}catch(e){}
+window.__ins=ins;if(ins)document.documentElement.className+=' pwa';
+window.addEventListener('appinstalled',function(){try{localStorage.setItem('spiral-installed','1');}catch(e){}});})();
+window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event("spiral-bip"));});</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SPIRAL">
-<style>html,body{margin:0;background:#0d0f09;min-height:100%}[hidden]{display:none!important}#inst-p1,#inst-p2{display:none!important}@media (display-mode: standalone){.advs{display:none!important}}</style>
+<style>html,body{margin:0;background:#0d0f09;min-height:100%}[hidden]{display:none!important}.pwa .advs,.pwa #inst{display:none!important}#inst-p1,#inst-p2{display:none!important}@media (display-mode: standalone){.advs{display:none!important}}</style>
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -1584,7 +1592,7 @@ window.__spiralBoot(function(){
 <script>
 (function(){
   var bar=document.getElementById('inst'),go=document.getElementById('inst-go'),tx=document.getElementById('inst-t'),ev=null;
-  function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+  function standalone(){return !!window.__ins;}
   function closed(){try{return localStorage.getItem('spiral-inst-x')==='1';}catch(e){return false;}}
   if(standalone()){var ad=document.querySelector('.advs');if(ad)ad.style.display='none';return;}
   if(closed())return;
