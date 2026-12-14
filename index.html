@@ -199,21 +199,10 @@
   <div id="syncpop" class="syncpop" hidden>
     <p id="synclast" style="margin:0;font-weight:600"></p>
     <div class="row">
-      <button id="sy-save" type="button" class="syncbtn">Сохранить копию в файл</button>
-      <button id="sy-share" type="button" hidden>Отправить: Telegram, WhatsApp, MAX, почта…</button>
+      <button id="sy-save" type="button" class="syncbtn">Отправить резервную копию на флэшку</button>
       <button id="sy-load" type="button">Загрузить копию из файла</button>
     </div>
-    <div id="sy-apps" style="display:flex;flex-direction:column;gap:6px">
-      <p class="hint" style="margin:0">Отправить файл через:</p>
-      <div class="row">
-        <button type="button" data-app="tg">Telegram</button>
-        <button type="button" data-app="wa">WhatsApp</button>
-        <button type="button" data-app="max">MAX</button>
-        <button type="button" data-app="mail">Почта</button>
-      </div>
-      <p class="hint" style="margin:0">Файл сохранится на устройство, а приложение откроется рядом. Прикрепи сохранённый файл к сообщению (в Избранное или себе).</p>
-    </div>
-    <p class="hint" style="margin:0">Данные хранятся только на этом устройстве. Сохрани копию здесь и загрузи её на другом устройстве: так календарь переносится без облака.</p>
+    <p class="hint" style="margin:0">Для переноса данных на другой телефон или на компьютер. Рекомендуем делать резервную копию 1 раз в неделю.</p>
     <p class="hint" id="sy-msg" role="status" hidden></p>
   </div>
   <canvas id="sp-c" width="1000" height="1000" aria-label="Спираль: 365 дней на виток, 7 витков, отсчёт с 31 октября 2026. Нажми на любой день, чтобы увеличить его и посмотреть события."></canvas>
@@ -241,6 +230,13 @@
   </section>
 
   <p class="hint" style="text-align:center">Личный календарь. Всё, что вы вносите, хранится только в вашем браузере и никуда не отправляется. Мы не видим ваши данные.</p>
+  <div class="advs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0 6px">
+    <div style="border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px"><b style="display:block;font-size:15px;margin-bottom:4px">Без регистрации</b><span class="hint">Откройте и пользуйтесь. Не нужны аккаунт, почта и пароль.</span></div>
+    <div style="border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px"><b style="display:block;font-size:15px;margin-bottom:4px">Данные только у вас</b><span class="hint">Всё хранится в вашем телефоне и никуда не отправляется.</span></div>
+    <div style="border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px"><b style="display:block;font-size:15px;margin-bottom:4px">Работает без интернета</b><span class="hint">Установите приложение один раз, дальше сеть не нужна.</span></div>
+  </div>
+  <p style="text-align:center;margin:8px 0 16px"><a id="install-link" class="syncbtn" href="https://artyomdolgopolovrf-collab.github.io/spiral/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;border-radius:8px;padding:10px 18px">Установить приложение на телефон</a></p>
+  <p class="hint" style="text-align:center;margin-top:-8px">Работает автономно без интернета, данные хранятся в Вашем телефоне</p>
 
   <details id="bk">
     <summary>Данные и защита</summary>
@@ -1558,7 +1554,7 @@ window.__spiralBoot(function(){
   })();
 
   (function(){
-    var K='spiral-last-backup',btn=document.getElementById('syncbtn'),pop=document.getElementById('syncpop'),last=document.getElementById('synclast'),msg=document.getElementById('sy-msg'),shareBtn=document.getElementById('sy-share');
+    var K='spiral-last-backup',btn=document.getElementById('syncbtn'),pop=document.getElementById('syncpop'),last=document.getElementById('synclast'),msg=document.getElementById('sy-msg');
     function say(x,bad){msg.textContent=x;msg.hidden=!x;msg.style.color=bad?'var(--bad)':'';}
     function p2(n){return ('0'+n).slice(-2);}
     function upd(){
@@ -1572,34 +1568,13 @@ window.__spiralBoot(function(){
     window.__spiralMark=function(){try{localStorage.setItem(K,String(Date.now()));}catch(e){}upd();};
     upd();
     btn.addEventListener('click',function(){var o=pop.hidden;pop.hidden=!o;btn.setAttribute('aria-expanded',String(o));say('');});
-    document.getElementById('sy-save').addEventListener('click',function(){document.getElementById('bk-file').click();say('Файл сохранён.');});
+    document.getElementById('sy-save').addEventListener('click',function(){document.getElementById('bk-file').click();say('Файл сохранён. Скопируй его на флэшку или отправь на другое устройство.');});
     document.getElementById('sy-load').addEventListener('click',function(){document.getElementById('bk-pick').click();});
-    function mkFile(){var d=new Date();return new File([window.__spiralData.dump()],'spiral-backup-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'.txt',{type:'text/plain'});}
-    try{if(navigator.canShare&&navigator.canShare({files:[mkFile()]}))shareBtn.hidden=false;}catch(e){}
-    var APPS={tg:'https://web.telegram.org/',wa:'https://web.whatsapp.com/',max:'https://web.max.ru/'};
-    Array.prototype.forEach.call(document.querySelectorAll('#sy-apps [data-app]'),function(b){
-      b.addEventListener('click',function(){
-        var k=b.getAttribute('data-app');
-        document.getElementById('bk-file').click();
-        if(k==='mail'){var f=mkFile().name,a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Копия календаря «Спираль дней»')+'&body='+encodeURIComponent('Копия во вложении. Прикрепите файл '+f+' из загрузок.');document.body.appendChild(a);a.click();a.remove();}
-        else if(!shareBtn.hidden&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){shareBtn.click();return;}
-        else if(k==='max'&&(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)))){
-          location.href='max://max.ru/:share?text='+encodeURIComponent('Копия календаря «Спираль дней». Файл '+mkFile().name+' прикреплю следом.');
-          setTimeout(function(){if(!document.hidden)say('MAX не открылся. Проверь, что приложение установлено (max.ru).',true);},1800);return;}
-        else window.open(APPS[k],'_blank','noopener');
-        say('Файл '+mkFile().name.replace('.txt','.json')+' сохранён в «Загрузки». В открывшемся приложении нажми на скрепку и выбери этот файл.');
-      });
-    });
-    shareBtn.addEventListener('click',async function(){
-      try{await navigator.share({files:[mkFile()],title:'Спираль дней'});window.__spiralMark();say('Отправлено.');}
-      catch(e){if(!e||e.name!=='AbortError')say('Не удалось отправить. Используй «Сохранить копию в файл».',true);}
-    });
   })();
   sync(false);
 })();
 });
 </script>
-
 
 <div id="inst" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#161912;border-top:1px solid #2c3020;color:#e9ead8;font:14px/1.35 Arial,sans-serif;display:flex;gap:10px;align-items:center;justify-content:space-between">
   <span id="inst-t">Установить SPIRAL на телефон</span>
